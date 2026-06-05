@@ -1,0 +1,62 @@
+class binary(object):
+    
+    def __init__(self, value:int):
+        
+        """ A binary object
+
+        Raises:
+            OverflowError: The number entered was greater than 2^64
+        """
+        
+        tmp = bin(value)[2:] # Remove 0b
+        tlen = len(tmp)
+        
+        if tlen in [8, 16, 32, 64]:
+            self._value = tmp
+        
+        elif tlen < 8:
+            self._value = ('0' * (8 - tlen)) + tmp
+            
+        elif tlen < 16:
+            self._value = ('0' * (16 - tlen)) + tmp
+            
+        elif tlen < 32:
+            self._value = ('0' * (32 - tlen)) + tmp
+            
+        elif tlen < 64:
+            self._value = ('0' * (8 - tlen)) + tmp
+            
+        elif tlen > 64:
+            raise OverflowError()
+        
+    def __str__(self) -> str:
+        return self._value
+    
+    def __int__(self):
+        return int(self._value, base=2)
+    
+    def __add__(self, other: "binary") -> "binary": #binary add
+        return binary(int(self._value, base=2) + int(str(other), base=2))
+        
+    def join(self, other:"binary") -> "binary": # Concatinate
+        """Concatonates 2 binary numbers together
+        example:
+            0001 + 1100 = 00011100
+
+        Args:
+            other (binary): the other number to join
+
+        Returns:
+            binary: the 2 numbers now concatinated
+        """
+        return binary(int(str(self._value) + str(other), base=2))
+    
+    @property
+    def size(self) -> int:
+        """Returns the bit value of the number
+
+        Returns:
+            int: number of bits
+        """
+        return len(self._value)
+    
