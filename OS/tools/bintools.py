@@ -51,6 +51,21 @@ class binary(object):
         """
         return binary(int(str(self._value) + str(other), base=2))
     
+    def setlen(self, lnegth:int) -> "binary":
+        tlen = len(self._value)
+        
+        if tlen == lnegth:
+            return binary(int(self._value))
+
+        elif tlen > lnegth:
+            return binary(int(self._value[(tlen - lnegth):]))
+            
+        else:
+            return binary(int(('0' * (8 - tlen)) + self._value))
+            
+            
+                        
+    
     @property
     def size(self) -> int:
         """Returns the bit value of the number
