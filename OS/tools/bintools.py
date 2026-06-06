@@ -63,7 +63,31 @@ class binary(object):
         else:
             return binary(int(('0' * (8 - tlen)) + self._value))
             
-            
+    def split(self, segments:tuple) -> list:
+        
+        """Split a binary number by bytes given in a tupple
+        example: 1111111110000000011111111 (1,2) -> [11111111,0000000011111111]
+
+        Raises:
+            IndexError: The values in the tupple exeded the length of the binary number or under exeded it
+
+        Returns:
+            List: A list of binary numbers broken up based on the tupple provided
+        """
+        
+        ret = []
+        tmp = '' # Temporaroly store binary before appending
+        count = 0 # What tupple idex are we on
+        if len(self._value) == (sum(segments)* 8):
+            for bit in self._value:
+                tmp += bit
+                if (len(tmp) / 8) == segments[count]:
+                    ret.append(binary(int(tmp)))
+                    count += 1
+                    tmp = ''
+            return ret
+        else:
+            raise IndexError("Too many or not enough segments")
                         
     
     @property
@@ -74,4 +98,3 @@ class binary(object):
             int: number of bits
         """
         return len(self._value)
-    
