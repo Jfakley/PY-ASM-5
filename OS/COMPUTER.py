@@ -7,10 +7,14 @@ from tools.datatypes import *
 
 def Main():
     
+    # DEBUG
+    VERBOSE = True
+    
+    
     # TODO
     
     """"
-
+       
     
 
     
@@ -51,7 +55,7 @@ def Main():
                 case 'L': # Add Value to Low Register
                     self._reg_['l'] = data
                     
-                case 'E': # Add Value to the High and Low Register
+                case 'X': # Add Value to the High and Low Register
                     
                     d = data.split((1,1))
                     
@@ -66,6 +70,7 @@ def Main():
                     self._reg_['l'] = d[2]
                     
                 case 'RX': # Add Value to the EX, High and Low Register
+                    data = data.setlen(64)
                     d = data.split((4,2,1,1))
                     
                     self._reg_['rx'] = d[0]
@@ -85,7 +90,45 @@ def Main():
                 case 'L':
                     return self._reg_['l']
                 
-            raise Exception
+                case 'H':
+                    return self._reg_['h']
+                
+                case 'X':
+                    
+                    l = self._reg_['l']
+                    h = self._reg_['h']
+                    
+                    tmp = h.join(l)
+                    
+                    return tmp
+                
+                case 'EX':
+                    
+                    l = self._reg_['l']
+                    h = self._reg_['h']
+                    e = self._reg_['ex']
+                    
+                    
+                    tmp = e.join(h)
+                    tmp = tmp.join(l)
+                    
+                    return tmp
+                
+                case 'RX':
+                    
+                    l = self._reg_['l']
+                    h = self._reg_['h']
+                    e = self._reg_['ex']
+                    r = self._reg_['rx']
+                    
+                    tmp = r.join(e)
+                    tmp = tmp.join(h)
+                    tmp = tmp.join(l)
+                    
+                    return tmp
+            
+                case _:
+                    raise ValueError(f"{register} is not a valid register segment")
     
     
     #
@@ -135,7 +178,7 @@ def Main():
         "ID"        :   bool(0), # Able to use CUPID instruction
     }
     
-    memory = [[0]*SECTOR_SIZE] * round(convert(MEM_SIZE, MEM_UNITS, "B") / 512) # Reserve the memory       
+    memory = [[0 for row in range(SECTOR_SIZE)] for col in range(round(convert(MEM_SIZE, MEM_UNITS, "B") / SECTOR_SIZE))] # Reserve the memory       
         
 
     A   = register()     # Accumulator
@@ -153,8 +196,67 @@ def Main():
     # Functions
     #
     
-    def memctrl(data:int, addr:list):
-        memory[addr[0]][addr[1]] = data
+    def memctrl(SL:bool, addr:int, data:int = 0) -> int|None:
+        """Loads or retreves a value from memory
+
+        Args:
+            SL (bool): Save load flag, 1 saves to mem and 0 Loads
+            addr (int): Address in memory
+            data (int, optional): Data to save Defaults to 0.
+
+        Returns:
+            int : Data loaded from memory
+        """
+        
+        x_comp = addr % SECTOR_SIZE
+        y_comp = addr // SECTOR_SIZE
+        
+        if SL:
+            memory[y_comp][x_comp] = data
+            
+        else:
+            return memory[y_comp][x_comp]
+     
+    def memChunkStore(startAddr:int, data:list) -> int:
+        """ Loads a chunk of data into memory
+
+        Args:
+            startAddr (int): addres to start loading data into
+            data (list): list of data to load
+
+        Returns:
+            int: Last addres memory was loaded into
+        """
+        
+        for i in data:
+            memctrl(True, startAddr, i)
+            startAddr += 1
+            
+        return startAddr
+    
+    def diskLoad(file:str, sector) -> list:
+        #UNFINISHED
+        
+        
+        tmp = []
+        with open(file, 'rb') as f:
+            f.seek(sector * SECTOR_SIZE)
+            for i in f.read(512):
+                tmp.append(i)
+            return tmp
+        
+    def advIP() -> None:
+        """ Advance the IP register by one
+        """
+        IP.store('RX', IP.load('RX') + 1) 
+    
+    def instGet() -> int:
+        """ Get the instruction in memory at addr IP
+
+        Returns:
+            int: The instruction oppcode or other data
+        """
+        return memctrl(False, int(IP.load('RX'))) # pyright: ignore[reportReturnType] Imposible to receive type: None
     
     #
     # Instructions
@@ -165,7 +267,7 @@ def Main():
 
         Args:
             register (register): The register to load store data in
-            type (str): The segment of the register to store data in ie. l, h, e, ex, rx
+            type (str): The segment of the register to store data in ie. l, h, x, ex, rx
             data (any): The data to store, or a tuple to move data beteween registers. (register (register), type (str))
         """
 
@@ -180,6 +282,15 @@ def Main():
     # STARTUP 
     #
     
+        # Load start seq into memory
+    
+    bootfile = diskLoad("ASSEMBLER\\src\\TEST", 0)
+    memChunkStore(0x7c00, bootfile)
+    
+    MOV(IP, 'X', 0x7c00)
+    
+    
+
     
     pygame.init()
     DISPLAYSERFUCE = pygame.display.set_mode((SCREEN_W, SCREEN_H))
@@ -192,6 +303,67 @@ def Main():
     #
     
     while True: 
+        v = IP.load('RX')
+        if VERBOSE:
+            print(IP.load('RX'), instGet())
+        
+        if int(IP.load('RX')) > (0x7c00 + 20):
+            print(int(A.load('L')))
+            print(int(C.load('H')))
+            pygame.quit()
+            sys.exit()
+                
+        
+        match instGet(): # The decision
+            
+            case 0x90:  #NOP | Do nothing
+                pass
+        
+            case 0xB0:  #MOV | al <- dat
+                advIP()
+                A.store('L', binary(instGet()))
+                
+            case 0xB1:  #MOV | cl <- dat
+                advIP()
+                C.store('L', binary(instGet()))
+                
+            case 0xB2:  #MOV | dl <- dat
+                advIP()
+                D.store('L', binary(instGet()))
+                
+            case 0xB3:  #MOV | bl <- dat
+                advIP()
+                B.store('L', binary(instGet()))
+                
+                
+                
+                
+            case 0xB4:  #MOV | ah <- dat
+                advIP()
+                A.store('H', binary(instGet()))
+                
+            case 0xB5:  #MOV | ch <- dat
+                advIP()
+                C.store('H', binary(instGet()))
+                
+            case 0xB6:  #MOV | dh <- dat
+                advIP()
+                D.store('H', binary(instGet()))
+                
+            case 0xB7:  #MOV | bh <- dat
+                advIP()
+                B.store('H', binary(instGet()))
+                
+                
+                
+            
+
+                
+            
+            
+        
+        advIP() #Advance the IP register to get the new instruction
+        
 
         # event handiler
         for event in pygame.event.get():
