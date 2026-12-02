@@ -69,7 +69,7 @@ def Main():
                     self._reg_['h'] = d[1]
                     self._reg_['l'] = d[2]
                     
-                case 'RX': # Add Value to the EX, High and Low Register
+                case 'RX': # Add Value to the RX, EX, High and Low Register
                     data = data.setlen(64)
                     d = data.split((4,2,1,1))
                     
@@ -315,9 +315,17 @@ def Main():
                 
         
         match instGet(): # The decision
+
+            #
+            # Switch case of doom!
+            #
             
             case 0x90:  #NOP | Do nothing
                 pass
+
+            #
+            #   MOV v -> *l
+            #
         
             case 0xB0:  #MOV | al <- dat
                 advIP()
@@ -335,8 +343,9 @@ def Main():
                 advIP()
                 B.store('L', binary(instGet()))
                 
-                
-                
+            #
+            #   MOV v -> *h
+            #     
                 
             case 0xB4:  #MOV | ah <- dat
                 advIP()
@@ -353,6 +362,29 @@ def Main():
             case 0xB7:  #MOV | bh <- dat
                 advIP()
                 B.store('H', binary(instGet()))
+
+            #
+            #   MOV -> *x
+            #
+             
+            case 0xB8:  #MOV | ah <- dat
+                advIP()
+                A.store('H', binary(instGet()))
+                            
+            case 0xB9:  #MOV | ch <- dat
+                advIP()
+                C.store('H', binary(instGet()))
+                            
+            case 0xBA:  #MOV | dh <- dat
+                advIP()
+                D.store('H', binary(instGet()))
+                            
+            case 0xBB:  #MOV | bh <- dat
+                advIP()
+                B.store('H', binary(instGet()))
+            
+            
+
                 
                 
                 
